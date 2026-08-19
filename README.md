@@ -1,0 +1,69 @@
+# stm-portal
+
+Listings of **author palette URLs** for [stm](https://github.com/noomz/sketchybar-theme-manager). The portal does **not** host palette files. `stm install` always fetches the author's `source_url`.
+
+Parent work: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7) (M2 step 1/3).
+
+## Trust
+
+A palette is untrusted data. Submit fetches `source_url` and shells out to **pinned `stm lint` (v0.4.0)**. This process does not reimplement the allowlist in Go. A cache of the last lint-ok TOML is preview-only — it is never what `stm install` writes.
+
+## Frozen JSON contract
+
+Do not drift. `bin/stm` will depend on these shapes (`search` / `install <slug>` in a later issue).
+
+```
+GET  /v1/themes?q=       → [{ slug, name, author, source_url, rating, installs }]
+GET  /v1/themes/<slug>   → { slug, name, source_url, ref, sha256, broken }
+POST /v1/themes          → { source_url }           (GitHub OAuth)
+POST /v1/stats/install   → { slug }                 (after successful local install)
+```
+
+Every `source_url` in a response is the **author's** URL.
+
+Allowlisted fetch hosts (same as stm v0.4.0): `github.com`, `raw.githubusercontent.com`, `gitlab.com`, `codeberg.org`. HTTPS only. Redirect hops are re-checked against the allowlist.
+
+## Run
+
+```sh
+# uses ../sketchybar-theme-manager/bin/stm when that checkout is v0.4.0
+make run
+```
+
+Dev auth (local only — never in production):
+
+```sh
+curl -s -X POST localhost:8080/v1/auth/dev \
+  -d '{"login":"alice"}'
+# → {"token":"…","login":"alice"}
+
+curl -s -X POST localhost:8080/v1/themes \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"source_url":"https://raw.githubusercontent.com/alice/themes/main/nord.toml"}'
+```
+
+Environment:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `STM_BIN` | required | Path to pinned `stm` |
+| `STM_PIN_VERSION` | `0.4.0` | `stm version` must match |
+| `STM_PORTAL_LISTEN` | `127.0.0.1:8080` | |
+| `STM_PORTAL_DB` | `./data/portal.db` | SQLite |
+| `STM_PORTAL_STALE` | `24h` | Re-lint on GET when older |
+| `STM_PORTAL_DEV_AUTH` | unset | `1` enables `POST /v1/auth/dev` |
+| `STM_PORTAL_GITHUB_CLIENT_ID` | | GitHub OAuth app |
+| `STM_PORTAL_GITHUB_CLIENT_SECRET` | | |
+| `STM_PORTAL_GITHUB_REDIRECT_URL` | | e.g. `http://127.0.0.1:8080/v1/auth/github/callback` |
+
+Pin stm without a sibling checkout:
+
+```sh
+make pin    # scripts/fetch-stm.sh → .vendor/stm @ v0.4.0
+```
+
+## Out of scope (later issues)
+
+- Web UI, ratings widgets, swatch strip — [#8](https://github.com/noomz/sketchybar-theme-manager/issues/8)
+- `stm search` / `install <slug>` — [#9](https://github.com/noomz/sketchybar-theme-manager/issues/9)
+- `stm login` / `logout` / `publish` — [#10](https://github.com/noomz/sketchybar-theme-manager/issues/10)

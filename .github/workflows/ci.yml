@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: go test + pinned stm lint
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Pin stm v0.4.0
+        run: sh scripts/fetch-stm.sh .vendor/stm
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: STM_BIN="$PWD/.vendor/stm" STM_PIN_VERSION=0.4.0 go test ./... -count=1

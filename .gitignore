@@ -1,0 +1,10 @@
+/stm-portal
+/data/
+/.vendor/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+.omc/
+.claude/
+.pi/
