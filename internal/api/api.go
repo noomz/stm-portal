@@ -20,6 +20,7 @@ import (
 	"github.com/noomz/stm-portal/internal/meta"
 	"github.com/noomz/stm-portal/internal/sourceurl"
 	"github.com/noomz/stm-portal/internal/store"
+	"github.com/noomz/stm-portal/internal/web"
 )
 
 type API struct {
@@ -50,6 +51,8 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/auth/github", a.authGitHub)
 	mux.HandleFunc("GET /v1/auth/github/callback", a.authCallback)
 	mux.HandleFunc("POST /v1/auth/dev", a.authDev)
+	mux.HandleFunc("POST /v1/themes/{slug}/vote", a.postVote)
+	web.New(a.Store, a.Auth, a.Submit).Register(mux)
 	return mux
 }
 
@@ -169,20 +172,40 @@ func (a *API) postTheme(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	parsed, err := sourceurl.Parse(req.SourceURL)
+	row, err := a.Submit(r.Context(), login, req.SourceURL)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
+		code := http.StatusUnprocessableEntity
+		if errors.Is(err, store.ErrSlugTaken) {
+			code = http.StatusConflict
+		} else if _, ok := err.(*badURL); ok {
+			code = http.StatusBadRequest
+		}
+		writeErr(w, code, err.Error())
 		return
 	}
-	body, _, err := a.Fetch.Fetch(r.Context(), parsed.FetchURL)
+	writeJSON(w, http.StatusCreated, getItem{
+		Slug: row.Slug, Name: row.Name, SourceURL: row.SourceURL,
+		Ref: row.Ref, SHA256: row.SHA256, Broken: false,
+	})
+}
+
+type badURL struct{ msg string }
+
+func (e *badURL) Error() string { return e.msg }
+
+// Submit fetches source_url, runs pinned stm lint, and upserts a listing.
+func (a *API) Submit(ctx context.Context, login, sourceURL string) (store.Theme, error) {
+	parsed, err := sourceurl.Parse(sourceURL)
 	if err != nil {
-		writeErr(w, http.StatusUnprocessableEntity, "fetch failed: "+err.Error())
-		return
+		return store.Theme{}, &badURL{msg: err.Error()}
 	}
-	info, err := a.lintBody(r.Context(), body)
+	body, _, err := a.Fetch.Fetch(ctx, parsed.FetchURL)
 	if err != nil {
-		writeErr(w, http.StatusUnprocessableEntity, err.Error())
-		return
+		return store.Theme{}, fmt.Errorf("fetch failed: %w", err)
+	}
+	info, err := a.lintBody(ctx, body)
+	if err != nil {
+		return store.Theme{}, err
 	}
 	sum := sha256.Sum256(body)
 	row := store.Theme{
@@ -199,17 +222,35 @@ func (a *API) postTheme(w http.ResponseWriter, r *http.Request) {
 		UpdatedAt: a.Now().UTC(),
 	}
 	if err := a.Store.Upsert(row); err != nil {
-		if errors.Is(err, store.ErrSlugTaken) {
-			writeErr(w, http.StatusConflict, err.Error())
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, err.Error())
+		return store.Theme{}, err
+	}
+	return row, nil
+}
+
+func (a *API) postVote(w http.ResponseWriter, r *http.Request) {
+	login := a.Auth.Login(r)
+	if login == "" {
+		writeErr(w, http.StatusUnauthorized, "github oauth required")
 		return
 	}
-	writeJSON(w, http.StatusCreated, getItem{
-		Slug: row.Slug, Name: row.Name, SourceURL: row.SourceURL,
-		Ref: row.Ref, SHA256: row.SHA256, Broken: false,
-	})
+	var req struct {
+		Value int `json:"value"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	slug := r.PathValue("slug")
+	rating, count, err := a.Store.PutVote(slug, login, req.Value)
+	if errors.Is(err, store.ErrNotFound) {
+		writeErr(w, http.StatusNotFound, "theme not found")
+		return
+	}
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"slug": slug, "rating": rating, "votes": count})
 }
 
 func (a *API) postInstall(w http.ResponseWriter, r *http.Request) {
@@ -249,13 +290,11 @@ func (a *API) authCallback(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, err.Error())
 		return
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     "stm_portal_session",
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+	http.SetCookie(w, auth.Cookie(token))
+	if strings.Contains(r.Header.Get("Accept"), "text/html") && r.URL.Query().Get("format") != "json" {
+		http.Redirect(w, r, "/", http.StatusFound)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"token": token, "login": login})
 }
 
@@ -276,6 +315,7 @@ func (a *API) authDev(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	http.SetCookie(w, auth.Cookie(token))
 	writeJSON(w, http.StatusOK, map[string]string{"token": token, "login": req.Login})
 }
 

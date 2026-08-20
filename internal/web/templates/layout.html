@@ -1,0 +1,34 @@
+{{define "layout"}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — stm-portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Syne:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">stm-portal
+        <small>author URLs, not a file host</small>
+      </a>
+      <nav>
+        <a href="/">Catalog</a>
+        <a href="/submit">Submit a URL</a>
+        {{if .Login}}
+          <span class="who">@{{.Login}}</span>
+          <a href="/logout">Log out</a>
+        {{else}}
+          <a href="/login">Log in with GitHub</a>
+        {{end}}
+      </nav>
+    </header>
+    {{template "main" .}}
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+{{end}}

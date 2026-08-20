@@ -15,6 +15,7 @@ import (
 
 var ErrNotFound = errors.New("theme not found")
 var ErrSlugTaken = errors.New("slug is already listed by another author")
+var ErrBadVote = errors.New("vote must be an integer 1–5")
 
 type Theme struct {
 	Slug      string
@@ -28,6 +29,7 @@ type Theme struct {
 	TOMLCache []byte
 	Installs  int
 	Rating    float64
+	VoteCount int
 	Broken    bool
 	UpdatedAt time.Time
 	CreatedAt time.Time
@@ -88,6 +90,13 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS oauth_states (
   state TEXT PRIMARY KEY,
   created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS votes (
+  slug TEXT NOT NULL,
+  login TEXT NOT NULL,
+  value INTEGER NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (slug, login)
 );
 `)
 	return err
@@ -181,6 +190,59 @@ func (s *Store) MarkBroken(slug string, at time.Time) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (s *Store) PutVote(slug, login string, value int) (rating float64, count int, err error) {
+	if value < 1 || value > 5 {
+		return 0, 0, ErrBadVote
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var exists string
+	if err := s.db.QueryRow(`SELECT slug FROM themes WHERE slug=?`, slug).Scan(&exists); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, 0, ErrNotFound
+		}
+		return 0, 0, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err = s.db.Exec(`INSERT INTO votes (slug, login, value, updated_at) VALUES (?,?,?,?)
+ON CONFLICT(slug, login) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
+		slug, login, value, now)
+	if err != nil {
+		return 0, 0, err
+	}
+	if err := s.db.QueryRow(`SELECT COALESCE(AVG(value),0), COUNT(*) FROM votes WHERE slug=?`, slug).Scan(&rating, &count); err != nil {
+		return 0, 0, err
+	}
+	rating = float64(int(rating*10+0.5)) / 10
+	_, err = s.db.Exec(`UPDATE themes SET rating=? WHERE slug=?`, rating, slug)
+	return rating, count, err
+}
+
+func (s *Store) VoteOf(slug, login string) (int, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var v int
+	err := s.db.QueryRow(`SELECT value FROM votes WHERE slug=? AND login=?`, slug, login).Scan(&v)
+	if err != nil {
+		return 0, false
+	}
+	return v, true
+}
+
+func (s *Store) VoteCount(slug string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM votes WHERE slug=?`, slug).Scan(&n)
+	return n
+}
+
+func (s *Store) DeleteSession(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, _ = s.db.Exec(`DELETE FROM sessions WHERE token=?`, token)
 }
 
 func (s *Store) IncInstalls(slug string) (int, error) {

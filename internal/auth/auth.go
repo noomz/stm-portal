@@ -14,7 +14,31 @@ import (
 	"github.com/noomz/stm-portal/internal/store"
 )
 
-const sessionTTL = 30 * 24 * time.Hour
+const (
+	CookieName = "stm_portal_session"
+	sessionTTL = 30 * 24 * time.Hour
+)
+
+func Cookie(token string) *http.Cookie {
+	return &http.Cookie{
+		Name:     CookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   int(sessionTTL.Seconds()),
+	}
+}
+
+func ClearCookie() *http.Cookie {
+	return &http.Cookie{
+		Name:     CookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   -1,
+	}
+}
 
 type GitHub struct {
 	ClientID     string
@@ -47,7 +71,7 @@ func (s *Service) Login(r *http.Request) string {
 			return login
 		}
 	}
-	if c, err := r.Cookie("stm_portal_session"); err == nil && c.Value != "" {
+	if c, err := r.Cookie(CookieName); err == nil && c.Value != "" {
 		if login, ok := s.Store.SessionLogin(c.Value); ok {
 			return login
 		}

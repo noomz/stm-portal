@@ -2,7 +2,7 @@
 
 Listings of **author palette URLs** for [stm](https://github.com/noomz/sketchybar-theme-manager). The portal does **not** host palette files. `stm install` always fetches the author's `source_url`.
 
-Parent work: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7) (M2 step 1/3).
+Parent work: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7) (API), [sketchybar-theme-manager#8](https://github.com/noomz/sketchybar-theme-manager/issues/8) (web).
 
 ## Trust
 
@@ -22,6 +22,21 @@ POST /v1/stats/install   → { slug }                 (after successful local in
 Every `source_url` in a response is the **author's** URL.
 
 Allowlisted fetch hosts (same as stm v0.4.0): `github.com`, `raw.githubusercontent.com`, `gitlab.com`, `codeberg.org`. HTTPS only. Redirect hops are re-checked against the allowlist.
+
+Extra endpoints (not a client contract): `GET /v1/themes/<slug>/preview` (swatches), `POST /v1/themes/<slug>/vote` `{ value: 1–5 }`.
+
+## Website
+
+Server-rendered catalog. Swatches come from stored listing data — the browser does not fetch the author’s TOML.
+
+| Page | |
+| --- | --- |
+| `GET /?q=` | Index / search (same `q` as the JSON list) |
+| `GET /themes/<slug>` | Swatch strip, rating, install count, copy `stm install <slug>` |
+| `GET /submit` | Form → same lint-on-submit as `POST /v1/themes` |
+| `GET /login` | GitHub OAuth (`/dev/login` when `STM_PORTAL_DEV_AUTH=1`) |
+
+Copying `stm install <slug>` is **not** an install and does not increment the counter. Counts only move via `POST /v1/stats/install` (the future client command). Broken listings stay visible with a banner; they are not installable via slug.
 
 ## Run
 
@@ -64,6 +79,5 @@ make pin    # scripts/fetch-stm.sh → .vendor/stm @ v0.4.0
 
 ## Out of scope (later issues)
 
-- Web UI, ratings widgets, swatch strip — [#8](https://github.com/noomz/sketchybar-theme-manager/issues/8)
 - `stm search` / `install <slug>` — [#9](https://github.com/noomz/sketchybar-theme-manager/issues/9)
 - `stm login` / `logout` / `publish` — [#10](https://github.com/noomz/sketchybar-theme-manager/issues/10)

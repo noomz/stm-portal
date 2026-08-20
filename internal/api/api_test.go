@@ -247,6 +247,7 @@ func TestDevAuthDisabled(t *testing.T) {
 type httpRes struct {
 	StatusCode int
 	Body       string
+	Header     string
 }
 
 func start(t *testing.T, f fetch.Fetcher) (*httptest.Server, string) {
@@ -310,7 +311,7 @@ func do(t *testing.T, srv *httptest.Server, method, path, token string, body any
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
-	return httpRes{StatusCode: res.StatusCode, Body: string(b)}
+	return httpRes{StatusCode: res.StatusCode, Body: string(b), Header: res.Header.Get("Content-Type")}
 }
 
 func mustJSON(t *testing.T, raw string, v any) {

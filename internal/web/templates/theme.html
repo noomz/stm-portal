@@ -1,0 +1,50 @@
+{{define "main"}}
+{{if .Theme.Broken}}
+  <div class="banner" role="status">This listing failed re-lint. It is not installable via slug. The author’s file is still at the source URL below.</div>
+{{end}}
+<h1>{{.Theme.Name}}{{if .Theme.Broken}} <span class="badge">broken</span>{{end}}</h1>
+<p class="meta">
+  <span class="mono">{{.Theme.Slug}}</span>
+  <span class="sep">·</span>
+  <span>@{{.Theme.Author}}</span>
+  {{if .Theme.License}}<span class="sep">·</span><span>{{.Theme.License}}</span>{{end}}
+  <span class="sep">·</span>
+  <span>{{printf "%.1f" .Theme.Rating}} / 5 ({{.VoteCount}} votes)</span>
+  <span class="sep">·</span>
+  <span>{{.Theme.Installs}} installs</span>
+</p>
+
+<div class="bar lg" aria-hidden="true">
+  {{range .Chips}}<span class="chip" style="background: {{.CSS}}" title="{{.Key}}"></span>{{end}}
+</div>
+<div class="keys">
+  {{range .Chips}}
+    <div class="key"><i style="background: {{.CSS}}"></i>{{.Key}}</div>
+  {{end}}
+</div>
+
+{{if .Theme.Broken}}
+  <p class="install" aria-disabled="true"><code>stm install {{.Theme.Slug}}</code> <span class="mute">disabled while broken</span></p>
+{{else}}
+  <p class="install">
+    <code id="install-cmd">stm install {{.Theme.Slug}}</code>
+    <button type="button" class="btn ghost" data-copy="stm install {{.Theme.Slug}}">Copy</button>
+  </p>
+  <p class="source">Copying this command is not an install and does not change the count. Counts come from a successful <code>stm install {{.Theme.Slug}}</code> on a machine.</p>
+{{end}}
+
+<p class="source">Author file: <a href="{{.Theme.SourceURL}}">{{.Theme.SourceURL}}</a>{{if .Theme.Ref}} <span class="mono">({{.Theme.Ref}})</span>{{end}}</p>
+
+<h2 style="font-family: var(--font-display); font-size: 1.1rem; margin: 1.6rem 0 0.4rem;">Rate</h2>
+{{if .Login}}
+<form class="stack" method="post" action="/themes/{{.Theme.Slug}}/vote">
+  <div class="stars" role="group" aria-label="Rating 1 to 5">
+    {{range $n := .StarValues}}
+      <button type="submit" name="value" value="{{$n}}" aria-pressed="{{if eq $.MyVote $n}}true{{else}}false{{end}}">{{$n}}</button>
+    {{end}}
+  </div>
+</form>
+{{else}}
+<p class="source"><a href="/login">Log in with GitHub</a> to rate. One vote per account.</p>
+{{end}}
+{{end}}

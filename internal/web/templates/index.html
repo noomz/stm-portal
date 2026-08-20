@@ -1,0 +1,28 @@
+{{define "main"}}
+<p class="lede">A catalog of SketchyBar palettes. Files stay at the author’s git URL. Search uses the same <code>q</code> as <code>GET /v1/themes?q=</code>.</p>
+<form class="search" method="get" action="/">
+  <input type="search" name="q" value="{{.Query}}" placeholder="slug, name, or author" aria-label="Search themes">
+  <button type="submit">Search</button>
+</form>
+{{if not .Themes}}
+  <p class="empty">No listings{{if .Query}} match <code>{{.Query}}</code>{{end}}. Submit a public <code>source_url</code>.</p>
+{{end}}
+{{range .Themes}}
+  <article class="card">
+    <a class="title" href="/themes/{{.Slug}}">{{.Name}}</a>
+    {{if .Broken}}<span class="badge">broken</span>{{end}}
+    <div class="meta">
+      <span class="mono">{{.Slug}}</span>
+      <span class="sep">·</span>
+      <span>@{{.Author}}</span>
+      <span class="sep">·</span>
+      <span>{{printf "%.1f" .Rating}} / 5</span>
+      <span class="sep">·</span>
+      <span>{{.Installs}} installs</span>
+    </div>
+    <div class="bar" aria-hidden="true">
+      {{range .Chips}}<span class="chip" style="background: {{.CSS}}" title="{{.Key}}"></span>{{end}}
+    </div>
+  </article>
+{{end}}
+{{end}}

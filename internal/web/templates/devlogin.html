@@ -1,0 +1,9 @@
+{{define "main"}}
+<h1>Dev login</h1>
+<p class="lede">Local only. Production uses GitHub OAuth.</p>
+<form class="stack" method="post" action="/dev/login">
+  <label for="login">GitHub login</label>
+  <input id="login" name="login" type="text" required value="alice" autocomplete="username">
+  <button class="btn" type="submit">Sign in</button>
+</form>
+{{end}}

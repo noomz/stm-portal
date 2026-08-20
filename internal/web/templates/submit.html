@@ -1,0 +1,16 @@
+{{define "main"}}
+<h1>Submit a URL</h1>
+<p class="lede">Paste a public HTTPS <code>.toml</code> on GitHub, GitLab, or Codeberg. We fetch it, run pinned <code>stm lint</code>, and list the author’s URL. We do not host the file.</p>
+{{if not .Login}}
+  <p><a class="btn" href="/login">Log in with GitHub</a> to submit.</p>
+{{else}}
+  {{if .Error}}<div class="err" role="alert">{{.Error}}</div>{{end}}
+  <form class="stack" method="post" action="/submit">
+    <label for="source_url">source_url</label>
+    <input id="source_url" name="source_url" type="url" required
+      placeholder="https://github.com/you/repo/blob/main/palettes/nord.toml"
+      value="{{.SourceURL}}">
+    <button class="btn" type="submit">Lint and list</button>
+  </form>
+{{end}}
+{{end}}

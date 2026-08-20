@@ -7,12 +7,14 @@ The client (`bin/stm`, bash 3.2, zero deps) lives in
 Do not add `portal/` there. Do not implement `stm search` / `install <slug>` /
 `login` until this API exists and the frozen contract is stable.
 
-Tracking issue: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7).
+Tracking: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7) (API),
+[#8](https://github.com/noomz/sketchybar-theme-manager/issues/8) (web).
+Do not implement client `search` / `install <slug>` / `login` here.
 
 ## What this process is
 
-JSON API + SQLite + a worker that **shells out to pinned `stm lint` (v0.4.0)**.
-Listings of author URLs. Not a palette host.
+JSON API + SQLite + a worker that **shells out to pinned `stm lint` (v0.4.0)**,
+plus a server-rendered catalog. Listings of author URLs. Not a palette host.
 
 ## Hard constraints
 
@@ -23,8 +25,11 @@ Listings of author URLs. Not a palette host.
 3. **Every `source_url` in a JSON response is the author's URL.** A lint-ok
    TOML cache is preview-only. Never point `source_url` at a portal-hosted file.
 4. **Frozen `/v1` contract — do not drift.** Extra endpoints are allowed
-   (`/healthz`, `/v1/auth/…`, `/v1/themes/<slug>/preview`). The four client
-   shapes in README.md must stay byte-stable in their fields.
+   (`/healthz`, `/v1/auth/…`, `/v1/themes/<slug>/preview`, HTML pages, votes).
+   The four client shapes in README.md must stay byte-stable in their fields.
+   HTML swatches are rendered from stored listing data, never by fetching the
+   author’s file in the browser. Copying `stm install <slug>` must not call
+   `POST /v1/stats/install`.
 5. **Allowlisted hosts match stm v0.4.0:** `github.com`,
    `raw.githubusercontent.com`, `gitlab.com`, `codeberg.org`. HTTPS only.
    Re-validate every redirect hop. No `--allow-host` on the portal.
