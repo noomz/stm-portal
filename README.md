@@ -10,7 +10,7 @@ A palette is untrusted data. Submit fetches `source_url` and shells out to **pin
 
 ## Frozen JSON contract
 
-Do not drift. `bin/stm` will depend on these shapes (`search` / `install <slug>` in a later issue).
+Do not drift. The client (`stm search` / `install <slug>` / `login` / `publish`) depends on these shapes.
 
 ```
 GET  /v1/themes?q=       → [{ slug, name, author, source_url, rating, installs }]
@@ -36,7 +36,7 @@ Server-rendered catalog. Swatches come from stored listing data — the browser 
 | `GET /submit` | Form → same lint-on-submit as `POST /v1/themes` |
 | `GET /login` | GitHub OAuth (`/dev/login` when `STM_PORTAL_DEV_AUTH=1`) |
 
-Copying `stm install <slug>` is **not** an install and does not increment the counter. Counts only move via `POST /v1/stats/install` (the future client command). Broken listings stay visible with a banner; they are not installable via slug.
+Copying `stm install <slug>` is **not** an install and does not increment the counter. Counts only move via `POST /v1/stats/install` after a successful local slug install. Broken listings stay visible with a banner; they are not installable via slug.
 
 ## Run
 
@@ -77,7 +77,16 @@ Pin stm without a sibling checkout:
 make pin    # scripts/fetch-stm.sh → .vendor/stm @ v0.4.0
 ```
 
-## Out of scope (later issues)
+## Client
 
-- `stm search` / `install <slug>` — [#9](https://github.com/noomz/sketchybar-theme-manager/issues/9)
-- `stm login` / `logout` / `publish` — [#10](https://github.com/noomz/sketchybar-theme-manager/issues/10)
+Shipped in [sketchybar-theme-manager](https://github.com/noomz/sketchybar-theme-manager) (#9 / #10):
+
+```sh
+stm search [query]
+stm install <slug>
+stm login
+stm publish <spec>
+stm logout
+```
+
+The worker stays pinned at **stm lint v0.4.0**, even if the client on `main` is newer.

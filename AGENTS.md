@@ -5,11 +5,10 @@ Operating rules for the **stm-portal** repo. This is not the stm client.
 The client (`bin/stm`, bash 3.2, zero deps) lives in
 [sketchybar-theme-manager](https://github.com/noomz/sketchybar-theme-manager).
 Do not add `portal/` there. Do not implement `stm search` / `install <slug>` /
-`login` until this API exists and the frozen contract is stable.
+`login` / `publish` in this repo — those shipped in the client (#9 / #10).
 
 Tracking: [sketchybar-theme-manager#7](https://github.com/noomz/sketchybar-theme-manager/issues/7) (API),
 [#8](https://github.com/noomz/sketchybar-theme-manager/issues/8) (web).
-Do not implement client `search` / `install <slug>` / `login` here.
 
 ## What this process is
 
