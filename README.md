@@ -40,10 +40,20 @@ Copying `stm install <slug>` is **not** an install and does not increment the co
 
 ## Run
 
+Local (sibling `bin/stm` if that checkout is v0.4.0):
+
 ```sh
-# uses ../sketchybar-theme-manager/bin/stm when that checkout is v0.4.0
 make run
 ```
+
+Production (Docker Compose, loopback only — nginx terminates TLS):
+
+```sh
+docker compose up -d --build
+# listens on 127.0.0.1:8077
+```
+
+Do not add this stack to another compose project on the host.
 
 Dev auth (local only — never in production):
 

@@ -1,0 +1,13 @@
+.git
+.omc
+.claude
+.pi
+data
+.vendor
+*.db
+*.db-shm
+*.db-wal
+/stm-portal
+README.md
+AGENTS.md
+CONTRIBUTING.md

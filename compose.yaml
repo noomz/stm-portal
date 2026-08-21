@@ -1,0 +1,22 @@
+# Isolated stack. Do not merge into other compose projects on the host.
+services:
+  portal:
+    build: .
+    image: stm-portal:local
+    container_name: stm-portal
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8077:8077"
+    volumes:
+      - ./data:/data
+    environment:
+      STM_BIN: /usr/local/bin/stm
+      STM_PIN_VERSION: "0.4.0"
+      STM_PORTAL_LISTEN: "0.0.0.0:8077"
+      STM_PORTAL_DB: /data/portal.db
+      STM_PORTAL_STALE: "24h"
+      # Optional GitHub OAuth for login/publish. Leave unset for browse+install.
+      STM_PORTAL_GITHUB_CLIENT_ID: ${STM_PORTAL_GITHUB_CLIENT_ID:-}
+      STM_PORTAL_GITHUB_CLIENT_SECRET: ${STM_PORTAL_GITHUB_CLIENT_SECRET:-}
+      STM_PORTAL_GITHUB_REDIRECT_URL: ${STM_PORTAL_GITHUB_REDIRECT_URL:-}
+    # Never set STM_PORTAL_DEV_AUTH=1 in production.
